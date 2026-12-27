@@ -51,8 +51,13 @@ dominio, copia `website/.well-known/assetlinks.json` a la carpeta
 `public/.well-known/` del sitio y publícalo. Debe responder en
 `https://edqs.online/.well-known/assetlinks.json`.
 
-El archivo incluye la huella SHA-256 de la firma de desarrollo de este equipo. Al
-publicar la app, agrega también la huella de la firma de producción.
+El archivo incluye la huella SHA-256 de la firma definitiva.
+
+## Firma de Android
+
+La clave no está en el repositorio. Para firmar, crea `android/key.properties`
+con `storeFile`, `storePassword`, `keyAlias` y `keyPassword`. Sin ese archivo, el
+APK se firma con la clave de desarrollo y no puede actualizar la app publicada.
 
 En iOS falta agregar la capacidad *Associated Domains* desde Xcode y publicar un
 `apple-app-site-association` con tu Team ID.
