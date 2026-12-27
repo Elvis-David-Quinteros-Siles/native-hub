@@ -1,0 +1,17 @@
+# riverpod_generator necesita ver las clases que genera Drift (Note,
+# NotesCompanion...), así que el target "drift" se construye primero.
+targets:
+  drift:
+    sources:
+      - "lib/core/database/**"
+      - "lib/features/native/pokemons/domain/pokemon.dart"
+
+  $default:
+    dependencies: [":drift"]
+    sources:
+      exclude:
+        - "lib/core/database/**"
+        - "lib/features/native/pokemons/domain/pokemon.dart"
+    builders:
+      drift_dev:
+        enabled: false
