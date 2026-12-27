@@ -62,6 +62,38 @@ void main() {
     await closeApp(tester, database);
   });
 
+  testWidgets('el botón Atrás vuelve a Explorar sin salir de la app', (
+    tester,
+  ) async {
+    final database = await pumpApp(
+      tester,
+      '/',
+      overrides: [
+        permissionsProvider.overrideWith(() => FakePermissions({})),
+        compassProvider.overrideWith((ref) => Stream.value(47.2)),
+      ],
+    );
+
+    for (final (part, action, content) in [
+      ('Brújula', 'Abrir brújula', 'Fijar este rumbo'),
+      ('Mapa', 'Abrir mapa', 'Ahora no'),
+    ]) {
+      await tester.tap(find.text(part).first);
+      await settle(tester);
+      await tester.tap(find.text(action));
+      await settle(tester);
+      expect(find.text(content), findsOneWidget);
+
+      // Lo que Android envía al pulsar Atrás; false cerraría la app.
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await settle(tester);
+      expect(find.text(content), findsNothing);
+      expect(find.text('Toca una pieza'), findsOneWidget);
+    }
+
+    await closeApp(tester, database);
+  });
+
   testWidgets('la brújula fija y suelta un rumbo', (tester) async {
     final database = await pumpApp(
       tester,
