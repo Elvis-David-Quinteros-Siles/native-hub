@@ -1,7 +1,7 @@
 name: native_hub
 description: "Native device features, local notes and Riverpod labs in one app."
 publish_to: 'none'
-version: 0.1.0+2
+version: 0.1.0+3
 
 environment:
   sdk: ^3.14.4

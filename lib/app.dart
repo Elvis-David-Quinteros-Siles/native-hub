@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -46,6 +47,12 @@ class _NativeHubAppState extends ConsumerState<NativeHubApp> {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       routerConfig: widget.router,
+      // Las pantallas sin AppBar no fijan los iconos de la barra de estado y
+      // heredarían los de la pantalla anterior.
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: AppTheme.overlay(Theme.of(context).brightness),
+        child: child!,
+      ),
     );
   }
 }

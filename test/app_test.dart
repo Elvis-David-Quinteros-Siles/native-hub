@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:native_hub/core/database/database.dart';
@@ -90,6 +91,46 @@ void main() {
       expect(find.text(content), findsNothing);
       expect(find.text('Toca una pieza'), findsOneWidget);
     }
+
+    await closeApp(tester, database);
+  });
+
+  testWidgets('la hora y la batería se leen en claro y en oscuro', (
+    tester,
+  ) async {
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    void expectIcons(Brightness icons) =>
+        expect(SystemChrome.latestStyle?.statusBarIconBrightness, icons);
+
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    final database = await pumpApp(
+      tester,
+      '/',
+      overrides: [
+        permissionsProvider.overrideWith(() => FakePermissions({})),
+        compassProvider.overrideWith((ref) => Stream.value(47.2)),
+      ],
+    );
+    expectIcons(Brightness.dark);
+
+    // La brújula siempre es oscura; al volver, Explorar recupera los suyos.
+    await tester.tap(find.text('Abrir brújula'));
+    await settle(tester);
+    expectIcons(Brightness.light);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expectIcons(Brightness.dark);
+
+    // Una pantalla clara con AppBar.
+    await tester.tap(find.text('Notas'));
+    await settle(tester);
+    await tester.tap(find.text('Nueva nota'));
+    await settle(tester);
+    expectIcons(Brightness.dark);
+
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    await settle(tester);
+    expectIcons(Brightness.light);
 
     await closeApp(tester, database);
   });

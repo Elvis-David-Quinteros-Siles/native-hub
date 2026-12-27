@@ -39,7 +39,10 @@ class PokemonScreen extends ConsumerWidget {
     return pokemonAsync.when(
       data: (pokemon) => Scaffold(
         backgroundColor: pokemonColor(pokemon.id),
-        appBar: AppBar(foregroundColor: Colors.white),
+        appBar: AppBar(
+          foregroundColor: Colors.white,
+          systemOverlayStyle: AppTheme.overlay(Brightness.dark),
+        ),
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),

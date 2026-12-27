@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Colores de Native Hub. En los widgets se leen con `context.colors`.
@@ -98,6 +99,18 @@ abstract final class AppTheme {
   static final light = _build(Brightness.light, AppColors.light);
   static final dark = _build(Brightness.dark, AppColors.dark);
 
+  /// Iconos de la barra de estado que se leen sobre un fondo [brightness].
+  static SystemUiOverlayStyle overlay(Brightness brightness) {
+    final icons = brightness == Brightness.light
+        ? Brightness.dark
+        : Brightness.light;
+    return SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: icons,
+      statusBarBrightness: brightness,
+    );
+  }
+
   static ThemeData _build(Brightness brightness, AppColors colors) {
     const strong = TextStyle(
       fontFamily: 'Inter',
@@ -132,6 +145,8 @@ abstract final class AppTheme {
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
+        // Con fondo transparente, AppBar supondría siempre un fondo oscuro.
+        systemOverlayStyle: overlay(brightness),
         foregroundColor: colors.ink,
         elevation: 0,
         scrolledUnderElevation: 0,
