@@ -2,6 +2,7 @@ import 'package:app_badge_plus/app_badge_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../permissions/permissions_provider.dart';
 
 class BadgeCounterNotifier extends Notifier<int> {
@@ -38,37 +39,70 @@ class BadgeScreen extends ConsumerWidget {
         .isGranted(AppPermission.notifications);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Badge')),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Badge(
-              label: Text('$count'),
-              child: Text('$count', style: const TextStyle(fontSize: 150)),
-            ),
-            FilledButton.tonal(
-              onPressed: ref.read(badgeCounterProvider.notifier).clear,
-              child: const Text('Borrar badge'),
-            ),
-            if (!isSupported)
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Text('Tu launcher no admite badges'),
-              )
-            else if (!canNotify)
-              TextButton(
-                onPressed: () => ref
-                    .read(permissionsProvider.notifier)
-                    .request(AppPermission.notifications),
-                child: const Text('Permitir notificaciones para ver el badge'),
+      appBar: AppBar(title: const Text('Número en el icono')),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('$count', style: serif(220, height: 1)),
+                ),
               ),
-          ],
+              Text(
+                !isSupported
+                    ? 'Tu pantalla de inicio no muestra números en los iconos.'
+                    : canNotify
+                    ? 'Sal al inicio y mira el icono de Native Hub.'
+                    : 'Para verlo en el icono, permite las notificaciones.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 16,
+                  height: 1.45,
+                  color: context.colors.muted,
+                ),
+              ),
+              if (isSupported && !canNotify)
+                TextButton(
+                  onPressed: () => ref
+                      .read(permissionsProvider.notifier)
+                      .request(AppPermission.notifications),
+                  child: const Text('Permitir notificaciones'),
+                ),
+              const SizedBox(height: 24),
+              Row(
+                spacing: 10,
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(56),
+                      ),
+                      onPressed: count == 0
+                          ? null
+                          : ref.read(badgeCounterProvider.notifier).clear,
+                      child: const Text('Borrar'),
+                    ),
+                  ),
+                  Expanded(
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(56),
+                      ),
+                      onPressed: ref
+                          .read(badgeCounterProvider.notifier)
+                          .increment,
+                      child: const Text('Sumar uno'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: ref.read(badgeCounterProvider.notifier).increment,
-        child: const Icon(Icons.plus_one),
       ),
     );
   }

@@ -1,10 +1,12 @@
 import 'package:dio/dio.dart';
 
+import '../../../../core/widgets/async_body.dart';
 import '../domain/pokemon.dart';
 
-class PokemonException implements Exception {
+class PokemonException implements Exception, UserMessage {
   const PokemonException(this.message);
 
+  @override
   final String message;
 
   @override

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/database.dart';
 import '../../../core/providers/database_provider.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/async_body.dart';
 import '../providers/notes_provider.dart';
 
@@ -93,37 +94,39 @@ class _NoteFormState extends ConsumerState<_NoteForm> {
     return Form(
       key: _formKey,
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
         children: [
           TextFormField(
             controller: _title,
+            style: serif(28),
+            textCapitalization: TextCapitalization.sentences,
             maxLength: 50,
             validator: _required,
-            decoration: const InputDecoration(
-              labelText: 'Título',
-              border: OutlineInputBorder(),
-            ),
+            decoration: const InputDecoration(labelText: 'Título'),
           ),
           const SizedBox(height: 12),
           TextFormField(
             controller: _body,
-            maxLines: 6,
+            textCapitalization: TextCapitalization.sentences,
+            minLines: 8,
+            maxLines: null,
             validator: _required,
             decoration: const InputDecoration(
               labelText: 'Contenido',
-              border: OutlineInputBorder(),
+              alignLabelWithHint: true,
             ),
           ),
           SwitchListTile(
+            contentPadding: EdgeInsets.zero,
             title: const Text('Importante'),
+            subtitle: const Text('Aparece primero en la lista'),
             value: _isImportant,
             onChanged: (value) => setState(() => _isImportant = value),
           ),
           const SizedBox(height: 12),
-          FilledButton.icon(
+          FilledButton(
             onPressed: _saving ? null : _save,
-            icon: const Icon(Icons.save_outlined),
-            label: Text(widget.note == null ? 'Crear nota' : 'Guardar cambios'),
+            child: Text(widget.note == null ? 'Crear nota' : 'Guardar cambios'),
           ),
         ],
       ),

@@ -14,7 +14,7 @@ class ShowAdsNotifier extends Notifier<bool> {
   }
 
   Future<void> _load() async {
-    final saved = await AppPreferences.getBool(_key) ?? true;
+    final saved = await AppPreferences.getBool(_key) ?? false;
     if (ref.mounted) state = saved;
   }
 

@@ -2,15 +2,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 enum AppPermission {
-  camera('Cámara', Permission.camera),
-  photos('Galería de fotos', Permission.photos),
-  location('Ubicación', Permission.locationWhenInUse),
-  sensors('Sensores', Permission.sensors),
-  notifications('Notificaciones', Permission.notification);
+  location('Ubicación', 'Para el mapa', Permission.locationWhenInUse),
+  notifications(
+    'Notificaciones',
+    'Para el número sobre el icono',
+    Permission.notification,
+  ),
+  camera('Cámara', 'No toma ninguna foto', Permission.camera),
+  photos('Fotos', 'No abre tu galería', Permission.photos),
+  sensors('Sensores corporales', 'No lee tu pulso', Permission.sensors);
 
-  const AppPermission(this.label, this.permission);
+  const AppPermission(this.label, this.purpose, this.permission);
 
   final String label;
+  final String purpose;
   final Permission permission;
 }
 

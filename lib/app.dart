@@ -40,13 +40,11 @@ class _NativeHubAppState extends ConsumerState<NativeHubApp> {
 
   @override
   Widget build(BuildContext context) {
-    final titleFont = ref.watch(titleFontProvider);
-
     return MaterialApp.router(
       title: 'Native Hub',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.build(Brightness.light, titleFont: titleFont),
-      darkTheme: AppTheme.build(Brightness.dark, titleFont: titleFont),
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
       routerConfig: widget.router,
     );
   }

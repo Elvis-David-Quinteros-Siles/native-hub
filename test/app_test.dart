@@ -1,24 +1,103 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:native_hub/features/native/menu/native_menu_screen.dart';
+import 'package:native_hub/core/database/database.dart';
+import 'package:native_hub/features/native/permissions/permissions_provider.dart';
+import 'package:native_hub/features/native/pokemons/domain/pokemon.dart';
+import 'package:native_hub/features/native/sensors/sensors_providers.dart';
 
 import 'helpers.dart';
 
 void main() {
-  testWidgets('el inicio lleva a los tres módulos', (tester) async {
+  testWidgets('la barra inferior lleva a las cuatro secciones', (tester) async {
     final database = await pumpApp(tester, '/');
+    expect(find.text('Native Hub'), findsOneWidget);
 
-    for (final (tile, content) in [
-      ('Recursos nativos', 'Giroscopio'),
-      ('Notas', 'No hay notas. ¡Crea la primera!'),
-      ('Laboratorio Riverpod', 'Stream Provider'),
+    for (final (tab, content) in [
+      ('Notas', 'Todavía no tienes notas.\nEscribe la primera.'),
+      ('Laboratorio', '4 invitados'),
+      ('Permisos', 'Solo para probar'),
+      ('Explorar', 'Toca una pieza'),
     ]) {
-      await tester.tap(find.text(tile));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text(tab),
+        ),
+      );
       await settle(tester);
       expect(find.text(content), findsOneWidget);
-      await tester.pageBack();
-      await settle(tester);
     }
+
+    await closeApp(tester, database);
+  });
+
+  testWidgets('tocar una pieza muestra su dato y abre su pantalla', (
+    tester,
+  ) async {
+    final database = await pumpApp(
+      tester,
+      '/',
+      overrides: [
+        permissionsProvider.overrideWith(() => FakePermissions({})),
+        compassProvider.overrideWith((ref) => Stream.value(47.2)),
+      ],
+    );
+    expect(find.text('47°'), findsOneWidget);
+
+    // Sin permiso se avisa, pero no se pide desde Explorar.
+    await tester.tap(find.text('Mapa'));
+    await settle(tester);
+    expect(find.text('Sin permiso'), findsOneWidget);
+    await tester.tap(find.text('Abrir mapa'));
+    await settle(tester);
+    expect(find.text('El mapa necesita saber dónde estás'), findsOneWidget);
+    await tester.tap(find.text('Ahora no'));
+    await settle(tester);
+
+    await tester.tap(find.text('Segundo plano'));
+    await settle(tester);
+    expect(find.text('0 guardados'), findsOneWidget);
+
+    await closeApp(tester, database);
+  });
+
+  testWidgets('la brújula fija y suelta un rumbo', (tester) async {
+    final database = await pumpApp(
+      tester,
+      '/compass',
+      overrides: [compassProvider.overrideWith((ref) => Stream.value(47.2))],
+    );
+
+    expect(find.text('Noreste'), findsOneWidget);
+    await tester.tap(find.text('Fijar este rumbo'));
+    await settle(tester);
+    expect(find.text('Vas en el rumbo fijado'), findsOneWidget);
+    await tester.tap(find.text('Soltar rumbo'));
+    await settle(tester);
+    expect(find.text('Fijar este rumbo'), findsOneWidget);
+
+    await closeApp(tester, database);
+  });
+
+  testWidgets('Movimiento cambia de sensor', (tester) async {
+    final database = await pumpApp(
+      tester,
+      '/motion',
+      overrides: [
+        gyroscopeProvider.overrideWith(
+          (ref) => Stream.value((x: 3.0, y: 4.0, z: 0.0)),
+        ),
+        magnetometerProvider.overrideWith(
+          (ref) => Stream.value((x: 0.0, y: 0.0, z: -48.0)),
+        ),
+      ],
+    );
+
+    expect(find.textContaining('5,00 rad/s'), findsOneWidget);
+    await tester.tap(find.text('Imán'));
+    await settle(tester);
+    expect(find.textContaining('48 µT'), findsOneWidget);
 
     await closeApp(tester, database);
   });
@@ -49,32 +128,119 @@ void main() {
     await closeApp(tester, database);
   });
 
+  testWidgets('busca, elimina y recupera una nota', (tester) async {
+    final database = await pumpApp(tester, '/notes');
+    for (final (title, important) in [('Ideas', false), ('Compras', true)]) {
+      await database.notesDao.insertNote(
+        NotesCompanion.insert(
+          title: title,
+          body: 'Texto',
+          isImportant: Value(important),
+        ),
+      );
+    }
+    await settle(tester);
+
+    await tester.enterText(find.byType(TextField), 'idéas');
+    await settle(tester);
+    expect(find.text('Ideas'), findsOneWidget);
+    expect(find.text('Compras'), findsNothing);
+    await tester.enterText(find.byType(TextField), '');
+    await settle(tester);
+
+    await tester.drag(find.text('Compras'), const Offset(-500, 0));
+    await settle(tester);
+    expect(find.text('Compras'), findsNothing);
+    await tester.tap(find.text('Deshacer'));
+    await settle(tester);
+    expect(find.text('Compras'), findsOneWidget);
+
+    await closeApp(tester, database);
+  });
+
+  testWidgets('la colección destaca el último pokémon', (tester) async {
+    final database = await pumpApp(tester, '/collection');
+    expect(find.text('Aún vacía'), findsOneWidget);
+
+    await database.pokemonsDao.insertPokemon(
+      const Pokemon(id: 1, name: 'bulbasaur', spriteFront: ''),
+    );
+    await settle(tester);
+    expect(find.text('El último en llegar'), findsOneWidget);
+    expect(find.text('Bulbasaur'), findsNWidgets(2));
+    expect(find.text('N.º 2'), findsOneWidget);
+
+    await closeApp(tester, database);
+  });
+
   testWidgets('un deep link abre el pokémon y permite volver', (tester) async {
     final database = await pumpApp(tester, '/pokemons/4/');
 
-    expect(find.text('pokemon-4'), findsOneWidget);
+    expect(find.text('Pokemon-4'), findsOneWidget);
     await tester.pageBack();
     await settle(tester);
     expect(find.text('Pokémons'), findsOneWidget);
+    await tester.pageBack();
+    await settle(tester);
+    expect(find.text('Native Hub'), findsOneWidget);
 
     await closeApp(tester, database);
   });
 
   // Sin plugins nativos, cada pantalla debe mostrar un estado válido
-  // (carga o error) en lugar de fallar.
-  for (final route in [
-    for (final item in nativeMenuItems) item.route,
+  // (carga o error) en lugar de fallar. Se prueba también en un teléfono
+  // pequeño con la letra al 200 %.
+  const routes = [
+    '/',
+    '/notes',
+    '/notes/new',
+    '/lab',
+    '/lab/guests',
     '/permissions',
-    '/lab/provider',
-    '/lab/future',
-    '/lab/stream',
-    '/lab/notifier',
-  ]) {
+    '/compass',
+    '/motion',
+    '/motion/ball',
+    '/map',
+    '/biometrics',
+    '/collection',
+    '/pokemons',
+    '/pokemons/1',
+    '/badge',
+    '/ads',
+    '/ads/fullscreen',
+    '/ads/rewarded',
+  ];
+  for (final route in routes) {
     testWidgets('$route se abre sin errores', (tester) async {
       final database = await pumpApp(tester, route);
 
       expect(tester.takeException(), isNull);
       expect(find.byType(Scaffold), findsWidgets);
+
+      await closeApp(tester, database);
+    });
+
+    testWidgets('$route cabe en pantalla pequeña con letra grande', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+
+      final database = await pumpApp(
+        tester,
+        route,
+        overrides: [
+          compassProvider.overrideWith((ref) => Stream.value(47.2)),
+          gyroscopeProvider.overrideWith(
+            (ref) => Stream.value((x: 0.3, y: 0.2, z: 0.1)),
+          ),
+        ],
+      );
+
+      expect(tester.takeException(), isNull);
 
       await closeApp(tester, database);
     });

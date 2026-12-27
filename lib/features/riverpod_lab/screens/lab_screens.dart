@@ -1,97 +1,156 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/widgets/async_body.dart';
-import '../../../core/widgets/menu_tile.dart';
+import '../../../core/format.dart';
+import '../../../core/theme/app_theme.dart';
 import '../providers/lab_providers.dart';
 
-class LabHomeScreen extends StatelessWidget {
-  const LabHomeScreen({super.key});
+/// Los cuatro tipos de provider, funcionando a la vez.
+class LabScreen extends ConsumerWidget {
+  const LabScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pokemonId = ref.watch(labPokemonIdProvider);
+    final pokemon = ref.read(labPokemonIdProvider.notifier);
+
+    return Scaffold(
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          children: [
+            Text('Laboratorio', style: serif(44)),
+            const SizedBox(height: 8),
+            Text(
+              'Cuatro formas de mover datos con Riverpod. Tócalas.',
+              style: TextStyle(
+                fontSize: 16,
+                height: 1.45,
+                color: context.colors.muted,
+              ),
+            ),
+            const SizedBox(height: 6),
+            _Experiment(
+              name: 'Provider',
+              description: 'Crea un valor y lo recuerda',
+              value: ref.watch(randomNameProvider),
+              actions: [
+                OutlinedButton(
+                  onPressed: () => ref.invalidate(randomNameProvider),
+                  child: const Text('Otro'),
+                ),
+              ],
+            ),
+            _Experiment(
+              name: 'FutureProvider',
+              description: 'Espera una respuesta de internet',
+              value: ref
+                  .watch(labPokemonNameProvider)
+                  .when(
+                    skipLoadingOnReload: true,
+                    data: (name) => name,
+                    error: (_, _) => 'Sin conexión',
+                    loading: () => 'Esperando…',
+                  ),
+              actions: [
+                IconButton(
+                  tooltip: 'Anterior',
+                  onPressed: pokemonId > 1 ? pokemon.previous : null,
+                  icon: const Icon(Icons.arrow_back),
+                ),
+                OutlinedButton(
+                  onPressed: pokemon.next,
+                  child: const Text('Siguiente'),
+                ),
+              ],
+            ),
+            _Experiment(
+              name: 'StreamProvider',
+              description: 'Cambia solo cada 2 segundos',
+              value: ref.watch(namesStreamProvider).value ?? 'Esperando…',
+            ),
+            _Experiment(
+              name: 'NotifierProvider',
+              description: 'Guarda reglas propias',
+              value: plural(ref.watch(guestsProvider).length, 'invitado'),
+              isLast: true,
+              actions: [
+                TextButton(
+                  onPressed: () => context.push('/lab/guests'),
+                  child: const Text('Ver'),
+                ),
+                OutlinedButton(
+                  onPressed: ref.read(guestsProvider.notifier).add,
+                  child: const Text('Sumar'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Experiment extends StatelessWidget {
+  const _Experiment({
+    required this.name,
+    required this.description,
+    required this.value,
+    this.actions = const [],
+    this.isLast = false,
+  });
+
+  final String name;
+  final String description;
+  final String value;
+  final List<Widget> actions;
+  final bool isLast;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Laboratorio Riverpod')),
-      body: ListView(
-        children: const [
-          MenuTile(
-            title: 'Provider',
-            subtitle: 'Un valor simple que se puede regenerar',
-            location: '/lab/provider',
-          ),
-          MenuTile(
-            title: 'Future Provider',
-            subtitle: 'Un future que depende de otro estado',
-            location: '/lab/future',
-          ),
-          MenuTile(
-            title: 'Stream Provider',
-            subtitle: 'Un nombre nuevo cada 2 segundos',
-            location: '/lab/stream',
-          ),
-          MenuTile(
-            title: 'Notifier Provider',
-            subtitle: 'Estado personalizado (antes State Notifier)',
-            location: '/lab/notifier',
-          ),
-        ],
-      ),
-    );
-  }
-}
+    final colors = context.colors;
 
-class LabProviderScreen extends ConsumerWidget {
-  const LabProviderScreen({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Provider')),
-      body: Center(
-        child: Text(
-          ref.watch(randomNameProvider),
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 20),
+      decoration: BoxDecoration(
+        border: isLast ? null : Border(bottom: BorderSide(color: colors.line)),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => ref.invalidate(randomNameProvider),
-        child: const Icon(Icons.refresh_rounded),
-      ),
-    );
-  }
-}
-
-class LabFutureScreen extends ConsumerWidget {
-  const LabFutureScreen({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final notifier = ref.read(labPokemonIdProvider.notifier);
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Pokémon: ${ref.watch(labPokemonIdProvider)}'),
-      ),
-      body: AsyncBody(
-        value: ref.watch(labPokemonNameProvider),
-        builder: (name) => Center(
-          child: Text(name, style: Theme.of(context).textTheme.headlineSmall),
-        ),
-      ),
-      floatingActionButton: Column(
-        mainAxisSize: MainAxisSize.min,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          FloatingActionButton(
-            heroTag: 'next',
-            onPressed: notifier.next,
-            child: const Icon(Icons.plus_one),
+          Text.rich(
+            TextSpan(
+              style: TextStyle(color: colors.muted),
+              children: [
+                TextSpan(
+                  text: '$name. ',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: colors.ink,
+                  ),
+                ),
+                TextSpan(text: description),
+              ],
+            ),
           ),
-          const SizedBox(height: 10),
-          FloatingActionButton(
-            heroTag: 'previous',
-            onPressed: notifier.previous,
-            child: const Icon(Icons.exposure_minus_1_outlined),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    value,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: serif(34),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ...actions,
+              ],
+            ),
           ),
         ],
       ),
@@ -99,37 +158,26 @@ class LabFutureScreen extends ConsumerWidget {
   }
 }
 
-class LabStreamScreen extends ConsumerWidget {
-  const LabStreamScreen({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Stream Provider')),
-      body: AsyncBody(
-        value: ref.watch(namesStreamProvider),
-        builder: (name) => Center(child: Text(name)),
-      ),
-    );
-  }
-}
-
-class LabNotifierScreen extends ConsumerWidget {
-  const LabNotifierScreen({super.key});
+class GuestsScreen extends ConsumerWidget {
+  const GuestsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final guests = ref.watch(guestsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Lista de invitados')),
+      appBar: AppBar(title: const Text('Invitados')),
       body: ListView.builder(
+        padding: const EdgeInsets.fromLTRB(4, 0, 4, 96),
         itemCount: guests.length,
         itemBuilder: (context, index) {
           final guest = guests[index];
 
           return SwitchListTile(
-            title: Text(guest.name),
+            title: Text(
+              guest.name,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
             subtitle: Text(guest.confirmed ? 'Confirmado' : 'Sin confirmar'),
             value: guest.confirmed,
             onChanged: (_) =>
@@ -137,9 +185,10 @@ class LabNotifierScreen extends ConsumerWidget {
           );
         },
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         onPressed: ref.read(guestsProvider.notifier).add,
-        child: const Icon(Icons.add),
+        icon: const Icon(Icons.add),
+        label: const Text('Sumar'),
       ),
     );
   }

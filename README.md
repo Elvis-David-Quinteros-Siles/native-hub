@@ -1,12 +1,18 @@
 # Native Hub
 
-Una sola app que reúne tres proyectos:
+App Android hecha con Flutter donde tocas cada pieza del teléfono y la ves
+trabajar: la brújula, el movimiento, el mapa, la huella y las tareas en segundo
+plano. También guarda notas y muestra cómo funciona Riverpod.
 
-| Módulo | Origen | Carpeta |
+| Sección | Qué hay | Carpeta |
 |---|---|---|
-| Recursos nativos | `flutter-permissions-app` | `lib/features/native` |
-| Notas | `flutter-drift-app` | `lib/features/notes` |
-| Laboratorio Riverpod | `flutter-reforzamiento` | `lib/features/riverpod_lab` |
+| Explorar | El teléfono abierto, con el dato en vivo de cada pieza | `lib/features/explore` y `lib/features/native` |
+| Notas | Notas locales con Drift, buscador y deshacer | `lib/features/notes` |
+| Laboratorio | Cuatro tipos de provider funcionando a la vez | `lib/features/riverpod_lab` |
+| Permisos | Para qué sirve cada permiso | `lib/features/native/permissions` |
+
+Los colores y tipografías están en `lib/core/theme/app_theme.dart`. Las fuentes
+Inter e Instrument Serif van incluidas en `assets/fonts`, con su licencia OFL.
 
 Creada con Flutter 3.50.4 y Dart 3.14.4.
 
@@ -17,6 +23,13 @@ flutter pub get
 dart run build_runner build   # tras cambiar tablas de Drift o providers con @riverpod
 flutter test
 flutter run
+```
+
+Para generar el APK hace falta Java 21 o superior: con Java 17 falla la revisión
+de `google_maps_flutter_android`.
+
+```
+flutter build apk --release --split-per-abi
 ```
 
 ## Google Maps

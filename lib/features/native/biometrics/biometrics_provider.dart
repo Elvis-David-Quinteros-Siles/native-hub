@@ -9,15 +9,7 @@ final canCheckBiometricsProvider = FutureProvider.autoDispose<bool>(
   (ref) => ref.watch(localAuthenticationProvider).canCheckBiometrics,
 );
 
-enum AuthStatus {
-  notAuthenticated('No autenticado'),
-  authenticating('Autenticando...'),
-  authenticated('Autenticado');
-
-  const AuthStatus(this.label);
-
-  final String label;
-}
+enum AuthStatus { notAuthenticated, authenticating, authenticated }
 
 typedef AuthState = ({AuthStatus status, String message});
 
@@ -37,8 +29,11 @@ class BiometricsNotifier extends Notifier<AuthState> {
             localizedReason: 'Por favor, autentícate para continuar',
           );
       result = ok
-          ? (status: AuthStatus.authenticated, message: 'Hecho')
-          : (status: AuthStatus.notAuthenticated, message: 'No reconocido');
+          ? (status: AuthStatus.authenticated, message: '')
+          : (
+              status: AuthStatus.notAuthenticated,
+              message: 'No te reconoció. Vuelve a intentarlo.',
+            );
     } on LocalAuthException catch (error) {
       result = (
         status: AuthStatus.notAuthenticated,
