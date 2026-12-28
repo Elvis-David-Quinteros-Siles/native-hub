@@ -32,6 +32,13 @@ de `google_maps_flutter_android`.
 flutter build apk --release --split-per-abi
 ```
 
+## Aviso de versión nueva
+
+Al abrirse, la app compara su versión con la del APK enlazado en
+<https://edqs.online/projects/native-hub>. El archivo debe llamarse
+`native-hub-<versión>-<número>.apk`, igual que `version` en `pubspec.yaml` pero
+con guion en lugar de `+`.
+
 ## Google Maps
 
 Los mapas necesitan una clave propia. Ninguno de estos archivos va a git.

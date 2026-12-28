@@ -1,12 +1,30 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:native_hub/core/database/database.dart';
+import 'package:native_hub/features/app_update/app_update.dart';
 import 'package:native_hub/features/native/pokemons/data/pokemons_repository.dart';
 import 'package:native_hub/features/native/sensors/compass_screen.dart';
 import 'package:native_hub/features/notes/notes_filter.dart';
 import 'package:native_hub/features/riverpod_lab/providers/lab_providers.dart';
 
 void main() {
+  test('solo avisa de versiones más nuevas y del sitio propio', () {
+    const base = 'https://storage.edqs.online/portfolio-media/apps';
+
+    final update = newerVersion('$base/native-hub-0.1.0-10.apk', 9);
+    expect(update?.version, '0.1.0-10');
+    expect(update?.url.toString(), '$base/native-hub-0.1.0-10.apk');
+
+    expect(newerVersion('$base/native-hub-0.1.0-9.apk', 9), isNull);
+    expect(newerVersion('$base/native-hub-0.1.0-4.apk', 9), isNull);
+    expect(newerVersion('$base/mis-metas-0.2.0-12.apk', 9), isNull);
+    expect(
+      newerVersion('https://otro.com/apps/native-hub-0.1.0-10.apk', 9),
+      isNull,
+    );
+    expect(newerVersion('', 9), isNull);
+  });
+
   test('la brújula cruza el norte por el camino corto', () {
     expect(nextCompassTurns(0, 350, 10), closeTo(20 / 360, 1e-9));
     expect(nextCompassTurns(0, 10, 350), closeTo(-20 / 360, 1e-9));

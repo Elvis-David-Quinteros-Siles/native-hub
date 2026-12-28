@@ -6,6 +6,7 @@ import 'package:native_hub/app.dart';
 import 'package:native_hub/core/database/database.dart';
 import 'package:native_hub/core/providers/database_provider.dart';
 import 'package:native_hub/core/router/app_router.dart';
+import 'package:native_hub/features/app_update/app_update.dart';
 import 'package:native_hub/features/native/permissions/permissions_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:native_hub/features/native/pokemons/data/pokemons_repository.dart';
@@ -35,12 +36,23 @@ class FakePokemonsRepository extends PokemonsRepository {
       Pokemon(id: int.parse(id), name: 'pokemon-$id', spriteFront: '');
 }
 
+/// Versión nueva fija, sin consultar al servidor.
+class FakeAppUpdate extends AppUpdateNotifier {
+  FakeAppUpdate(this.fixed);
+
+  final AppUpdate? fixed;
+
+  @override
+  Future<AppUpdate?> build() async => fixed;
+}
+
 /// Abre la app real en [location], con base de datos en memoria y sin red.
 ///
 /// [overrides] reemplaza sensores y permisos, que no existen en las pruebas.
 Future<AppDatabase> pumpApp(
   WidgetTester tester,
   String location, {
+  AppUpdate? update,
   List<Override> overrides = const [],
 }) async {
   SharedPreferences.setMockInitialValues({'showAds': false});
@@ -52,6 +64,7 @@ Future<AppDatabase> pumpApp(
       overrides: [
         appDatabaseProvider.overrideWithValue(database),
         pokemonsRepositoryProvider.overrideWithValue(FakePokemonsRepository()),
+        appUpdateProvider.overrideWith(() => FakeAppUpdate(update)),
         ...overrides,
       ],
       child: NativeHubApp(router: createRouter(initialLocation: location)),

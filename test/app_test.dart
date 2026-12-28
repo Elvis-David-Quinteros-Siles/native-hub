@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:native_hub/core/database/database.dart';
+import 'package:native_hub/features/app_update/app_update.dart';
 import 'package:native_hub/features/native/permissions/permissions_provider.dart';
 import 'package:native_hub/features/native/pokemons/domain/pokemon.dart';
 import 'package:native_hub/features/native/sensors/sensors_providers.dart';
@@ -62,6 +63,49 @@ void main() {
 
     await closeApp(tester, database);
   });
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('avisa de una versión nueva y se puede cerrar (letra x$scale)', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      tester.view.physicalSize = const Size(320, 640) * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+
+      final launched = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/url_launcher'),
+        (call) async {
+          if (call.method == 'launch') {
+            launched.add((call.arguments as Map)['url'] as String);
+          }
+          return true;
+        },
+      );
+
+      const url =
+          'https://storage.edqs.online/portfolio-media/apps/native-hub-0.2.0-9.apk';
+      final database = await pumpApp(
+        tester,
+        '/',
+        update: newerVersion(url, 5),
+        overrides: [compassProvider.overrideWith((ref) => Stream.value(47.2))],
+      );
+      expect(find.text('Hay una versión nueva: 0.2.0-9'), findsOneWidget);
+
+      await tester.tap(find.text('Descargar'));
+      await settle(tester);
+      expect(launched, [url]);
+
+      await tester.tap(find.byTooltip('Cerrar aviso'));
+      await settle(tester);
+      expect(find.text('Descargar'), findsNothing);
+
+      await closeApp(tester, database);
+    });
+  }
 
   testWidgets('el botón Atrás vuelve a Explorar sin salir de la app', (
     tester,

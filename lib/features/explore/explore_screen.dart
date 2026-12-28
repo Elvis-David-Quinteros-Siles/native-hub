@@ -6,6 +6,7 @@ import '../../core/graphics/phone_painter.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bottom_panel.dart';
 import '../../core/widgets/fill_or_scroll.dart';
+import '../app_update/update_banner.dart';
 import 'explore_providers.dart';
 
 typedef _PartInfo = ({
@@ -89,6 +90,7 @@ class ExploreScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              const UpdateBanner(),
               const Expanded(
                 child: ShrinkableArt(
                   minHeight: 300,
